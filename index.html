@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<!--
+  Tells the browser which outside servers this page may talk to. If you ever
+  add an embed, a widget or a script from another site, it has to be allowed
+  here or the browser will block it. Images from any https site are fine.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; media-src 'self'; connect-src https://api.lanyard.rest; base-uri 'none'; form-action 'none'" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
 <title>vie's corner</title>
 <meta name="description" content="vie's corner of the internet" />
 <link rel="icon" type="image/gif" href="shiggy.gif" />
@@ -16,11 +23,33 @@
   the HTML or CSS unless you want to.
 -->
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,400&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.discordapp.com">
+<link rel="preconnect" href="https://api.lanyard.rest" crossorigin>
+<link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-italic.woff2" as="font" type="font/woff2" crossorigin>
 
 <style>
+  @font-face {
+    font-family: 'Manrope';
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("fonts/manrope.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: 'Fraunces';
+    font-weight: 600;
+    font-display: swap;
+    src: url("fonts/fraunces-600.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: 'Fraunces';
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/fraunces-italic.woff2") format("woff2");
+  }
+
   :root {
     --bg: #0a0a12;
     --panel: #131320;
@@ -33,6 +62,9 @@
   }
 
   * { box-sizing: border-box; }
+
+  /* keeps display: flex from overriding the hidden attribute */
+  [hidden] { display: none !important; }
 
   html { color-scheme: dark; }
 
@@ -397,12 +429,12 @@
   <h1 class="name" id="name"></h1>
 
   <div class="avatar-wrap" id="avatar-wrap" hidden>
-    <img class="avatar" id="avatar-img" src="" alt="" />
+    <img class="avatar" id="avatar-img" alt="" width="92" height="92" fetchpriority="high" />
     <span class="avatar-status-dot" id="avatar-status-dot" data-status="unknown"></span>
   </div>
 
   <div class="about-card">
-    <div class="about-row" id="row-status" hidden>
+    <div class="about-row" id="row-status" style="visibility: hidden">
       <span class="about-dot" id="about-dot" data-status="unknown"></span>
       <span id="about-status-text"></span>
     </div>
@@ -491,7 +523,15 @@
   document.getElementById('footer').textContent = PROFILE.footer;
 
   if (PROFILE.avatarUrl) {
-    document.getElementById('avatar-img').src = PROFILE.avatarUrl;
+    // The avatar shows at 92px, so ask Discord for a 256px copy (sharp on
+    // high-density screens) no matter what size the pasted URL asks for.
+    let avatarSrc = PROFILE.avatarUrl;
+    if (avatarSrc.startsWith('https://cdn.discordapp.com/')) {
+      const url = new URL(avatarSrc);
+      url.searchParams.set('size', '256');
+      avatarSrc = url.href;
+    }
+    document.getElementById('avatar-img').src = avatarSrc;
     document.getElementById('avatar-img').alt = PROFILE.name;
     document.getElementById('avatar-wrap').hidden = false;
   }
@@ -503,11 +543,14 @@
     a.href = link.url;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
-    a.innerHTML = `
-      <span class="link-marker">&#9670;</span>
-      <span class="link-label">${link.label}</span>
-      <span class="link-handle">${link.handle}</span>
-    `;
+    // textContent, not innerHTML, so a label or handle can never run as code
+    [['link-marker', '\u25C6'], ['link-label', link.label], ['link-handle', link.handle]]
+      .forEach(([className, text]) => {
+        const span = document.createElement('span');
+        span.className = className;
+        span.textContent = text;
+        a.appendChild(span);
+      });
     linksEl.appendChild(a);
   });
 
@@ -529,7 +572,10 @@
     const dot = document.getElementById('about-dot');
     const textEl = document.getElementById('about-status-text');
     const avatarDot = document.getElementById('avatar-status-dot');
-    if (!DISCORD_USER_ID || DISCORD_USER_ID === "REPLACE_ME") return;
+    if (!DISCORD_USER_ID || DISCORD_USER_ID === "REPLACE_ME") {
+      row.hidden = true;
+      return;
+    }
 
     try {
       const res = await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_USER_ID}`);
@@ -541,6 +587,7 @@
       avatarDot.dataset.status = status;
       textEl.textContent = STATUS_LABELS[status] || status;
       row.hidden = false;
+      row.style.visibility = 'visible';
     } catch (err) {
       // Most likely this Discord account hasn't joined the Lanyard
       // server yet — fail quietly rather than showing broken text.
@@ -550,7 +597,12 @@
   }
 
   updateDiscordStatus();
-  setInterval(updateDiscordStatus, 60000);
+  // Skip the refresh while the tab is in the background, then catch up
+  // as soon as the visitor comes back to it.
+  setInterval(() => { if (!document.hidden) updateDiscordStatus(); }, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) updateDiscordStatus();
+  });
 
   /* ============================================================
      Live local time, shown in the about card. Uses PROFILE.timezone
