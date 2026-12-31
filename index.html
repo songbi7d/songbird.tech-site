@@ -568,11 +568,7 @@
     .me { flex-direction: row; gap: 40px; padding: 40px 32px; text-align: left; }
     .me-text { align-items: flex-start; }
     .name-line, .pills, .badges { justify-content: flex-start; }
-    .into { grid-template-columns: repeat(6, 1fr); }
-    .into .card { grid-column: span 2; }
-    .into .card:nth-child(-n+2) { grid-column: span 3; padding: 26px 28px; }
-    .into .card:nth-child(-n+2) h3 { font-size: 1.2rem; }
-    .into .card:nth-child(-n+2) p { font-size: 1rem; }
+    .into { grid-template-columns: repeat(3, 1fr); }
   }
 
   @media (min-width: 1024px) {
@@ -612,6 +608,7 @@
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
   <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M12 19h8" /> <path d="m4 17 6-6-6-6" /></symbol>
   <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z" /></symbol>
+  <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3" /> <path d="M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4" /> <path d="M5 21h14" /></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /> <path d="M2 12h20" /></symbol>
   <symbol id="i-swords" viewBox="0 0 24 24"><path d="m13 19 6-6" /> <path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5" /> <path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586" /> <path d="m16 16 4 4" /> <path d="m19 21 2-2" /> <path d="m5 14 4 4" /> <path d="m5 21-2-2" /> <path d="M7.5 16.5 4 20" /></symbol>
   <symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></symbol>
@@ -805,13 +802,15 @@
   // client mod's badges go after these.
   const BADGE_ORDER = ["Discord", "Equicord", "Vencord"];
 
-  // The cards in the middle. "link" is optional. On wide screens the first
-  // two are bigger, and the rest line up three to a row underneath.
+  // The cards in the middle. "link" is optional. They sit three to a
+  // row on wide screens, so a multiple of three looks best.
   const INTO = [
     { icon: "gamepad-2", title: "Story games", tag: "playing",
-      text: "The kind you finish at 3am, then sit through all the credits because you're not ready to leave." },
+      text: "Cyberpunk 2077, Hollow Knight, Silksong and seven different Resident Evils. I sit through the credits because I'm not ready to leave." },
     { icon: "swords", title: "Dead by Daylight", tag: "surviving",
       text: "Run from the killer, get hooked anyway, queue up again like nothing happened." },
+    { icon: "sprout", title: "One more day", tag: "losing sleep",
+      text: "Stardew Valley, Terraria, Satisfactory and Subnautica 2. I was going to stop an hour ago." },
     { icon: "terminal", title: "Ricing Linux", tag: "tinkering",
       text: "Hours spent moving one bar four pixels to the left. Best thing I've ever done." },
     { icon: "puzzle", title: "Modding Discord", tag: "breaking",
