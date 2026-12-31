@@ -11,7 +11,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; media-src 'self' https://cdn.discordapp.com; connect-src https://api.lanyard.rest https://gb.equicord.org; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
 <title>vie's corner</title>
-<meta name="description" content="vie's corner of the internet" />
+<meta name="description" content="vie's corner of the internet: story games, a riced Linux desktop, modded Discord and other strange little things" />
 <link rel="icon" type="image/gif" href="shiggy.gif" />
 
 <!--
@@ -568,7 +568,11 @@
     .me { flex-direction: row; gap: 40px; padding: 40px 32px; text-align: left; }
     .me-text { align-items: flex-start; }
     .name-line, .pills, .badges { justify-content: flex-start; }
-    .into { grid-template-columns: repeat(3, 1fr); }
+    .into { grid-template-columns: repeat(6, 1fr); }
+    .into .card { grid-column: span 2; }
+    .into .card:nth-child(-n+2) { grid-column: span 3; padding: 26px 28px; }
+    .into .card:nth-child(-n+2) h3 { font-size: 1.2rem; }
+    .into .card:nth-child(-n+2) p { font-size: 1rem; }
   }
 
   @media (min-width: 1024px) {
@@ -606,6 +610,8 @@
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19" /> <circle cx="18" cy="16" r="3" /> <circle cx="6" cy="19" r="3" /></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M12 19h8" /> <path d="m4 17 6-6-6-6" /></symbol>
+  <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z" /></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /> <path d="M2 12h20" /></symbol>
   <symbol id="i-swords" viewBox="0 0 24 24"><path d="m13 19 6-6" /> <path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5" /> <path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586" /> <path d="m16 16 4 4" /> <path d="m19 21 2-2" /> <path d="m5 14 4 4" /> <path d="m5 21-2-2" /> <path d="M7.5 16.5 4 20" /></symbol>
   <symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></symbol>
@@ -743,7 +749,7 @@
     name: "hi, i'm vie",
     pronouns: "they/them, non-binary",
     location: "Oregon",
-    bio: "Currently trying to break into software development while keeping one foot in the weird and the sentimental.",
+    bio: "I'm working my way into software development, usually by taking something apart to see how it ticks. I like things a little weird, and I get way too attached to them.",
     intoTitle: "most days",
     linksTitle: "elsewhere",
     footer: "made by hand, held together with static",
@@ -799,11 +805,19 @@
   // client mod's badges go after these.
   const BADGE_ORDER = ["Discord", "Equicord", "Vencord"];
 
-  // The cards in the middle. "link" is optional.
+  // The cards in the middle. "link" is optional. On wide screens the first
+  // two are bigger, and the rest line up three to a row underneath.
   const INTO = [
-    { icon: "gamepad-2", title: "Story games", tag: "playing", text: "Deep in some kind of story game." },
-    { icon: "swords", title: "Dead by Daylight", tag: "surviving", text: "Running from killers." },
-    { icon: "globe", title: "This website", tag: "building", text: "Building strange little corners of the internet like this one.",
+    { icon: "gamepad-2", title: "Story games", tag: "playing",
+      text: "The kind you finish at 3am, then sit through all the credits because you're not ready to leave." },
+    { icon: "swords", title: "Dead by Daylight", tag: "surviving",
+      text: "Run from the killer, get hooked anyway, queue up again like nothing happened." },
+    { icon: "terminal", title: "Ricing Linux", tag: "tinkering",
+      text: "Hours spent moving one bar four pixels to the left. Best thing I've ever done." },
+    { icon: "puzzle", title: "Modding Discord", tag: "breaking",
+      text: "It worked fine until I touched it. Now it works fine and has more buttons." },
+    { icon: "globe", title: "This website", tag: "building",
+      text: "One strange little corner of the internet that doesn't look like everyone else's profile.",
       link: { label: "Source", url: "https://github.com/songbi7d/songbird.tech-site" } },
   ];
 
