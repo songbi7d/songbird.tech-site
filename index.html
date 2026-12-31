@@ -782,6 +782,23 @@
   // including the Spotify song on the music card.
   const SHOW_ACTIVITY = true;
 
+  // Discord badges that Discord doesn't share publicly, so they have to be
+  // listed by hand. They come first in the badge row, in this order. When
+  // one levels up, change its name and icon. The addresses for every level
+  // are at https://github.com/mezotv/discord-badges
+  const MY_BADGES = [
+    { name: "Orbs in The Void: Supergiant", icon: "https://cdn.discordapp.com/assets/content/113d215a211f126aa0438e82a2f63337d41bcabf39d2f779ae64f4fe234e3d2a.svg" },
+    { name: "Gifting: Icon", icon: "https://cdn.discordapp.com/badge-icons/64f2413c9b9803661322aaad25826b62.png" },
+    { name: "Nitro: Diamond", icon: "https://cdn.discordapp.com/badge-icons/0d61871f72bb9a33a7ae568c1fb4f20a.png" },
+    { name: "Game Time: Eternal", icon: "https://cdn.discordapp.com/assets/content/457ce4e657f0ced23197891cc3d75b7de29cafa065cdb8cbb81060ac0e63b07f.svg" },
+    { name: "Game Variety: Universalist", icon: "https://cdn.discordapp.com/assets/content/fcc34d343451505c642f3397cec2669a2de3a4a410fb968f794b3a1a0dcd1728.svg" },
+    { name: "Server Booster: 3 months", icon: "https://cdn.discordapp.com/badge-icons/72bed924410c304dbe3d00a6e593ff59.png" },
+  ];
+
+  // The rest are looked up by themselves and shown in this order. Any other
+  // client mod's badges go after these.
+  const BADGE_ORDER = ["Discord", "Equicord", "Vencord"];
+
   // The cards in the middle. "link" is optional.
   const INTO = [
     { icon: "gamepad-2", title: "Story games", tag: "playing", text: "Deep in some kind of story game." },
@@ -1066,26 +1083,34 @@
   });
 
   /* ============================================================
-     Discord badges, including the ones from Vencord, Equicord and
-     other client mods, collected by Equicord's badge service.
+     Discord badges: the ones listed in MY_BADGES, then the public
+     ones, including those from Vencord, Equicord and other client
+     mods, collected by Equicord's badge service.
      ============================================================ */
 
+  function addBadge(name, icon) {
+    const img = el('img');
+    img.alt = img.title = name;
+    img.addEventListener('error', () => img.remove());
+    img.src = icon;
+    $('badges').append(img);
+    $('badges').hidden = false;
+  }
+
   async function showBadges() {
+    MY_BADGES.forEach(badge => addBadge(badge.name, badge.icon));
     try {
       const res = await fetch(`https://gb.equicord.org/${DISCORD_USER_ID}?seperated=true&capitalize=true`);
       if (!res.ok) throw new Error('badge lookup failed: ' + res.status);
       const { badges = {} } = await res.json();
-      for (const [source, list] of Object.entries(badges)) {
+      // The service sends its groups in a different order each time
+      const rank = source => (BADGE_ORDER.indexOf(source) + 1) || BADGE_ORDER.length + 1;
+      const groups = Object.entries(badges).sort(([a], [b]) => rank(a) - rank(b));
+      for (const [source, list] of groups) {
         for (const badge of Array.isArray(list) ? list : []) {
-          if (!badge || !badge.badge) continue;
-          const img = el('img');
-          img.alt = img.title = `${source}: ${badge.tooltip}`;
-          img.addEventListener('error', () => img.remove());
-          img.src = badge.badge;
-          $('badges').append(img);
+          if (badge && badge.badge) addBadge(`${source}: ${badge.tooltip}`, badge.badge);
         }
       }
-      $('badges').hidden = !$('badges').children.length;
     } catch (err) {
       console.warn('Could not fetch badges:', err);
     }
