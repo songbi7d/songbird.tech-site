@@ -8,7 +8,7 @@
   add an embed, a widget or a script from another site, it has to be allowed
   here or the browser will block it. Images from any https site are fine.
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; media-src 'self'; connect-src https://api.lanyard.rest; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; media-src 'self' https://cdn.discordapp.com; connect-src https://api.lanyard.rest https://gb.equicord.org; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
 <title>vie's corner</title>
 <meta name="description" content="vie's corner of the internet" />
@@ -34,6 +34,7 @@
 
 <link rel="preconnect" href="https://cdn.discordapp.com">
 <link rel="preconnect" href="https://api.lanyard.rest" crossorigin>
+<link rel="preconnect" href="https://gb.equicord.org" crossorigin>
 <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fraunces-italic.woff2" as="font" type="font/woff2" crossorigin>
@@ -159,6 +160,9 @@
   }
 
   .brand {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -173,6 +177,20 @@
     height: 28px;
     border-radius: 50%;
     object-fit: cover;
+  }
+
+  /* Discord nameplate, behind the site name and fading out under it */
+  .brand.has-nameplate { flex: 0 1 224px; min-width: 0; white-space: nowrap; min-height: 38px; background: var(--raised); }
+
+  .nameplate {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: -1;
+    height: 100%;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 15%, #000 65%);
+    mask-image: linear-gradient(90deg, transparent 15%, #000 65%);
   }
 
   .topbar nav { display: flex; gap: 4px; }
@@ -345,6 +363,9 @@
   .pill .icon { width: 13px; height: 13px; }
 
   .bio { max-width: 52ch; margin: 0; color: var(--muted); }
+
+  .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .badges img { display: block; width: 24px; height: 24px; object-fit: contain; border-radius: 4px; }
 
   /* ---------- live ---------- */
 
@@ -530,7 +551,7 @@
   @media (min-width: 760px) {
     .me { flex-direction: row; gap: 40px; padding: 40px 32px; text-align: left; }
     .me-text { align-items: flex-start; }
-    .name-line, .pills { justify-content: flex-start; }
+    .name-line, .pills, .badges { justify-content: flex-start; }
     .into { grid-template-columns: repeat(3, 1fr); }
   }
 
@@ -584,7 +605,7 @@
 
 <div class="page">
   <header class="topbar card">
-    <a class="brand" href="#me">
+    <a class="brand" id="brand" href="#me">
       <img id="brand-avatar" alt="" width="28" height="28" hidden />
       <span id="site-name"></span>
     </a>
@@ -624,6 +645,7 @@
               <span class="pill"><svg class="icon" aria-hidden="true"><use href="#i-user-round"/></svg><span id="about-pronouns"></span></span>
             </div>
             <p class="bio" id="bio"></p>
+            <div class="badges" id="badges" hidden></div>
           </div>
         </div>
       </section>
@@ -895,6 +917,32 @@
     $('activity').replaceChildren(...(rows.length ? rows : [el('div', 'live-main quiet', emptyText)]));
   }
 
+  const prefersStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // The animated strip behind your name in Discord's member list
+  let currentNameplate = '';
+  function showNameplate(asset) {
+    if (asset === currentNameplate) return;
+    currentNameplate = asset;
+    const old = $('brand').querySelector('.nameplate');
+    if (old) old.remove();
+    $('brand').classList.toggle('has-nameplate', Boolean(asset));
+    if (!asset) return;
+
+    const base = `https://cdn.discordapp.com/assets/collectibles/${asset}`;
+    const plate = el(prefersStill ? 'img' : 'video', 'nameplate');
+    plate.setAttribute('aria-hidden', 'true');
+    if (prefersStill) {
+      plate.alt = '';
+      plate.src = base + 'static.png';
+    } else {
+      plate.muted = plate.loop = plate.autoplay = plate.playsInline = true;
+      plate.poster = base + 'static.png';
+      plate.src = base + 'asset.webm';
+    }
+    $('brand').prepend(plate);
+  }
+
   function showDiscordProfile(user) {
     // Only follow Discord if the avatar set above is a Discord one
     if (user.avatar && PROFILE.avatarUrl.includes(`/avatars/${DISCORD_USER_ID}/`)) {
@@ -903,11 +951,13 @@
 
     const decor = user.avatar_decoration_data && user.avatar_decoration_data.asset;
     if (decor) {
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const src = `https://cdn.discordapp.com/avatar-decoration-presets/${decor}.png?size=240&passthrough=${!still}`;
+      const src = `https://cdn.discordapp.com/avatar-decoration-presets/${decor}.png?size=240&passthrough=${!prefersStill}`;
       if ($('avatar-decor').src !== src) $('avatar-decor').src = src;
     }
     $('avatar-decor').hidden = !decor;
+
+    const nameplate = user.collectibles && user.collectibles.nameplate;
+    showNameplate((nameplate && nameplate.asset) || '');
 
     const guild = user.primary_guild;
     const hasTag = Boolean(guild && guild.identity_enabled && guild.tag);
@@ -937,7 +987,9 @@
 
       const activities = data.activities || [];
       const custom = activities.find(a => a.type === CUSTOM_STATUS && a.state);
-      $('custom-status-text').textContent = custom ? custom.state : '';
+      // Standard emoji only: server emoji have an id and no character to show
+      const emoji = custom && custom.emoji && !custom.emoji.id ? custom.emoji.name + ' ' : '';
+      $('custom-status-text').textContent = custom ? emoji + custom.state : '';
       $('custom-status').hidden = !custom;
       showActivities(SHOW_ACTIVITY ? activities.filter(a => a.type !== CUSTOM_STATUS).slice(0, 2) : [], 'Nothing right now');
 
@@ -958,6 +1010,34 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) updateDiscordStatus();
   });
+
+  /* ============================================================
+     Discord badges, including the ones from Vencord, Equicord and
+     other client mods, collected by Equicord's badge service.
+     ============================================================ */
+
+  async function showBadges() {
+    try {
+      const res = await fetch(`https://gb.equicord.org/${DISCORD_USER_ID}?seperated=true&capitalize=true`);
+      if (!res.ok) throw new Error('badge lookup failed: ' + res.status);
+      const { badges = {} } = await res.json();
+      for (const [source, list] of Object.entries(badges)) {
+        for (const badge of Array.isArray(list) ? list : []) {
+          if (!badge || !badge.badge) continue;
+          const img = el('img');
+          img.alt = img.title = `${source}: ${badge.tooltip}`;
+          img.addEventListener('error', () => img.remove());
+          img.src = badge.badge;
+          $('badges').append(img);
+        }
+      }
+      $('badges').hidden = !$('badges').children.length;
+    } catch (err) {
+      console.warn('Could not fetch badges:', err);
+    }
+  }
+
+  showBadges();
 
   /* ============================================================
      Live local time. Uses PROFILE.timezone so it always reflects
